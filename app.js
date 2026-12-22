@@ -1,0 +1,45 @@
+const $=s=>document.querySelector(s), main=$('main'), paths=['M3 11L12 3 21 11V21H15V14H9V21H3Z','M3 5Q7 3 12 6Q17 3 21 5V20Q17 18 12 21Q7 18 3 20ZM12 6V21','M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z','M4 20V11M12 20V4M20 20V8','M4 12H20M14 6L20 12 14 18','M21 12H4M11 5L4 12 11 19','M3 5Q23 3 20 16Q18 23 12 18Q5 11 3 19M4 5L7 10','M2 12Q12 -2 22 12Q12 26 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12','M4 6H20V18H4ZM8 10H16V14H8Z','M4 13L10 19 21 5']
+const icon=i=>'<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'
+let d={w:0,log:[]},tab=0,timer,ex,step
+try{d=JSON.parse(localStorage.freyaCoach)||d}catch{}
+function save(){try{localStorage.freyaCoach=JSON.stringify(d)}catch{$('#msg').textContent='Stockage indisponible. Exporte ton carnet avant de quitter.'}}
+const parse=s=>{let t=document.createElement('div');t.innerHTML=s;return [...t.querySelectorAll('article')].map(a=>[a.firstChild.textContent,a.innerHTML.replace(/<h3>.*?<\/h3>/,'')])}
+const weeks=parse(guide[2]),tasks=[['Le rappel',guide[1]],['Son prénom',guide[0]],...parse(guide[3])],pairs=[[1,2],[3,4],[5,4],[6,7],[8,9],[5,10],[7,6],[4,6]]
+const moves=[
+['Choisis une pièce tranquille. Garde les friandises cachées. Commence à un mètre.','Recule de deux pas pour l’inviter. Quand elle te rejoint facilement, dis « Ici » une fois juste avant de reculer.','À portée de main, dis « Oui » et offre trois petits morceaux près de ta jambe.','Dis « Libre ». Laisse-la repartir jouer. Réduis ton recul au fil des essais. Note chaque retour.'],
+['Dis « Oui » et offre une croquette. Répète cinq fois pour créer l’association.','Quand elle regarde légèrement ailleurs, dis « Freya » une seule fois.','Dès qu’elle tourne la tête, dis « Oui » puis récompense.'],
+...tasks.slice(2).map(x=>x[1].slice(3,-4).split(/(?<=\.) (?=[A-ZÀÉ])/))]
+const day=()=>new Date().toLocaleDateString('fr-CA'),btn=(t,c,k='')=>'<button class="'+k+'" onclick="'+c+'">'+t+'</button>'
+function item(i){let done=d.log.some(x=>x.i===i&&x.date===day());return btn('<i class=tile>'+icon(done?9:i===0?6:i===1?7:8)+'</i><span>'+tasks[i][0]+'<small>'+(done?'Fait aujourd’hui':'2 min · '+moves[i].length+' étapes')+'</small></span>'+icon(4),'openTask('+i+')','list')}
+function panel(t,h){return '<details><summary>'+t+'</summary>'+h+'</details>'}
+function go(n){
+clearInterval(timer);tab=n;scrollTo(0,0);$('#week').textContent='Semaine '+(d.w+1)+' / 8 ⌄'
+$('nav').innerHTML=['Aujourd’hui','Parcours','Exercices','Progrès'].map((x,i)=>btn(icon(i)+x,'go('+i+')',i===n?'on':'')).join('')
+if(!n){let ids=[0,...pairs[d.w]],count=ids.filter(i=>d.log.some(x=>x.i===i&&x.date===day())).length
+main.innerHTML='<section><div><small>ENTRAÎNEMENT DU JOUR</small><h1>'+weeks[d.w][0].split(' • ')[1]+'</h1><p>'+weeks[d.w][1].split('</b>')[0].slice(3)+'</p>'+btn('Rappel '+icon(4),'openTask(0)')+'</div><img src=freya.svg alt="Chiot courant dans les montagnes"></section><h2>Ma séance du jour · '+count+'/3</h2><progress max=3 value='+count+'></progress><div class=grid>'+ids.map(item).join('')+'</div>'+panel('Bien démarrer avec Freya',guide[0])+panel('Installer sur mon téléphone','Sur iPhone, ouvre cette page dans Safari, touche Partager, puis Sur l’écran d’accueil. Sur Android, ouvre le menu de Chrome puis Installer ou Ajouter à l’écran d’accueil. Utilise ensuite toujours la même icône pour retrouver tes séances.')}
+if(n===1)main.innerHTML='<h1>Mon parcours</h1>'+guide[2].split('<article>')[0].split('</h2>')[1]+weeks.map(([t,h],i)=>'<article><h3>'+t+'</h3>'+h+btn(i===d.w?'Semaine active ✓':'Choisir cette semaine','d.w='+i+';save();go(0)',i===d.w?'mint':'primary')+'</article>').join('')+guide[2].split('</article>').pop()
+if(n===2)main.innerHTML='<h1>Les exercices</h1>'+guide[3].split('</h2>')[1].split('<article>')[0]+'<div class=grid>'+tasks.map((_,i)=>item(i)).join('')+'</div>'+panel('Maison, soins et comportement',guide[4])+panel('Sources et méthodes',guide[5])
+if(n===3)historyView()
+}
+function drawing(i){
+let x=i===0?170-step*32:i===2?70:129
+return '<svg class=art viewBox="0 0 300 140"><path d="M20 119H280" stroke="#72ad89" stroke-width="3"/><g stroke="#173f39" stroke-width="10" fill="none" stroke-linecap="round"><path d="M40 76L27 113M40 76L54 113"/><path stroke="#368369" stroke-width="23" d="M40 43V73"/><path stroke="#f0a16b" d="M40 49L60 66 87 60"/></g><circle cx="40" cy="22" r="15" fill="#d87c46"/><path d="M25 22Q20 -4 52 10L60 16H37V24Z" fill="#213835"/><g transform="translate('+x+' '+(i===3?8:0)+')" fill="#d98737" stroke="#563621" stroke-linejoin="round" stroke-width="4"><path d="M19 90L14 114M56 91L65 114M65 81Q94 90 93 60" fill="none" stroke-width="9"/><rect x="10" y="68" width="63" height="32" rx="15"/><path d="M0 53L7 31 19 47 38 30 35 67Q0 87 -9 61Z"/><circle cx="11" cy="56" r="2"/><circle cx="-7" cy="61" r="2"/><path d="M10 78L36 69" stroke="#fb6740" stroke-width="7"/></g>'+(i===0&&step<2?'<path d="M139 71H102L113 60M102 71L113 82" fill="none" stroke="#166246" stroke-width="4"/>':i===6?'<path d="M86 60Q111 125 153 72" stroke="#36564c" stroke-width="3" fill="none"/>':'<circle cx="96" cy="56" r="5" fill="#ffae27"/>')+'</svg>'
+}
+function openTask(i){ex=i;step=0;renderStep()}
+const back=()=>btn(icon(5)+' Retour','go(tab)')
+function renderStep(){scrollTo(0,0);let a=moves[ex]
+main.innerHTML=back()+'<h1>'+tasks[ex][0]+'</h1>'+drawing(ex)+'<article><small>ÉTAPE '+(step+1)+' SUR '+a.length+'</small><progress max='+a.length+' value='+(step+1)+'></progress><div class=step>'+a[step]+'</div><div class=row>'+(step?btn('Précédent','step--;renderStep()','mint'):'')+btn(step===a.length-1?'Pratiquer':'Suivant',step===a.length-1?'practice()':'step++;renderStep()','primary')+'</div></article>'+(!ex?'<aside>Dehors, harnais et longe loin des routes. Si elle ignore le signal, rapproche-toi sans tirer et facilite le prochain essai.</aside>':'')+panel('Consignes complètes',tasks[ex][1])}
+let attempts,seconds
+function practice(){
+attempts=[];seconds=120;scrollTo(0,0)
+main.innerHTML=back()+'<h1>'+tasks[ex][0]+'</h1><div class=row><b id=time>2:00</b>'+btn('Démarrer','clock(this)','mint')+'</div><p>Minuteur facultatif. Arrête dès qu’elle fatigue.</p><select aria-label="Lieu"><option>Maison</option><option>Cour</option><option>Sortie calme</option><option>Avec distractions</option></select><p>Un signal, sans geste ni nourriture visible pour un essai autonome.</p><div id=result></div><textarea placeholder="Distance, distraction, prochaine étape…" aria-label="Notes"></textarea>'+btn('Enregistrer la séance','finish()','wide primary')+panel('Revoir les étapes','<ol>'+moves[ex].map(x=>'<li>'+x+'</li>').join('')+'</ol>');scores()}
+function clock(b){if(timer&&b.textContent==='Pause'){clearInterval(timer);b.textContent='Reprendre';return}b.textContent='Pause';timer=setInterval(()=>{seconds--;$('#time').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');if(!seconds){clearInterval(timer);b.textContent='Terminé';b.disabled=true}},1000)}
+function scores(){let n=attempts.length,k=attempts.filter(x=>x==='Autonome').length;$('#result').innerHTML='<h3>'+n+'/5 essais</h3>'+attempts.join(' · ')+(n<5?'<div class=row>'+['Autonome','Aidé','Manqué'].map((v,i)=>btn(v,'add('+i+')',i?'mint':'primary')).join('')+'</div>':'')+(n?btn('Annuler le dernier','attempts.pop();scores()'):'')+(attempts.slice(-2).join()==='Manqué,Manqué'?'<aside>Pause. Rends le prochain exercice plus facile.</aside>':n===5?'<aside>'+ (k>=4?'Confirme sur un autre jour avant de progresser.':k===3?'Garde ce niveau.':'Réduis la difficulté.')+'</aside>':'')}
+function add(i){attempts.push(['Autonome','Aidé','Manqué'][i]);scores()}
+function finish(){if(!attempts.length)return alert('Note au moins un essai.');d.log.unshift({i:ex,date:day(),place:$('select').value,a:attempts,note:$('textarea').value});save();go(3)}
+function historyView(){main.innerHTML='<h1>Mes progrès</h1><p>'+d.log.length+' séance(s) enregistrée(s) sur cet appareil. Compare les résultats au même endroit.</p><select aria-label="Exercice" onchange="stats()"><option>Tous les exercices</option>'+tasks.map(x=>'<option>'+x[0]+'</option>').join('')+'</select><div id=stats></div>'+btn('Exporter le carnet','download()','primary');stats()}
+function stats(){let i=$('select').selectedIndex-1,l=d.log.filter(x=>i<0||x.i===i);$('#stats').innerHTML=l.length?l.map(x=>'<article><small>'+x.date+' · '+x.place+'</small><h3>'+tasks[x.i][0]+'</h3>'+x.a.filter(y=>y==='Autonome').length+'/'+x.a.length+' sans aide<p>'+x.a.join(' · ')+'</p><div class=note></div></article>').join(''):'<aside>Aucune séance pour ce choix.</aside>';document.querySelectorAll('.note').forEach((e,j)=>e.textContent=l[j].note)}
+function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d.log.map(x=>[x.date,tasks[x.i][0],x.place,x.a.join(', '),x.note].join(' • ')).join('\n')],{type:'text/plain;charset=utf-8'}));a.download='Freya.txt';a.click()}
+go(0)
+if(location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js')
+
